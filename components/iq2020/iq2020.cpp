@@ -1142,7 +1142,18 @@ int IQ2020Component::processIQ2020Command() {
 #endif
 			}
 			if (this->salt_content_sensor_ && (salt_content >= 0)) this->salt_content_sensor_->publish_state((float)salt_content);
-			if (this->lights_intensity_sensor_) this->lights_intensity_sensor_->publish_state((float)(flags3 >> 4));
+			// Synchronise lighting controls with reported legacy lighting intensity.
+			int legacy_light_intensity = flags3 >> 4;
+
+			if (this->lights_intensity_sensor_) {
+				this->lights_intensity_sensor_->publish_state((float)legacy_light_intensity);
+			}
+
+			setSwitchState(SWITCH_LIGHTS, legacy_light_intensity > 0 ? 1 : 0);
+
+			#ifdef USE_IQ2020_NUMBER
+			setNumberState(NUMBER_LIGHTS1_INTENSITY, legacy_light_intensity);
+			#endif
 
 			int logo_lights = 0;
 			if (processingBuffer[16] == 0x02) logo_lights = 1; // Power on
